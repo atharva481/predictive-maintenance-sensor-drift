@@ -2,210 +2,228 @@
 
 ## Overview
 
-Industrial predictive maintenance systems often assume that sensor data is always reliable.
-In real-world environments, sensors drift over time due to aging, calibration loss, or environmental factors, leading to false alarms or missed failures.
+Modern predictive maintenance systems rely heavily on sensor data to monitor equipment health and anticipate failures. However, real-world industrial environments often experience **sensor drift** caused by aging hardware, calibration degradation, environmental changes, or measurement noise. When left unaddressed, sensor drift can significantly reduce the reliability of predictive maintenance models, leading to false alarms, missed failures, and costly operational decisions.
 
-This project builds a drift-aware predictive maintenance system that:
+This project introduces a **drift-aware predictive maintenance framework** that explicitly distinguishes between **sensor health** and **machine health**. The system first detects and mitigates sensor drift before performing failure prediction, resulting in more robust and trustworthy maintenance decisions.
 
-- Detects sensor drift using unsupervised machine learning
+### Key Capabilities
 
-- Corrects drifted sensor readings
+* Detects sensor drift using unsupervised machine learning
+* Identifies unreliable sensor readings before failure analysis
+* Applies drift-aware preprocessing and correction techniques
+* Predicts impending equipment failures using validated sensor data
+* Provides interpretable insights into model behavior and decision-making
 
-- Predicts imminent machine failure using only trusted data
-
-
-The system explicitly separates sensor health modeling from machine health prediction, making it more realistic and robust than standard approaches.
-
-- - - 
+---
 
 ## Problem Statement
 
+Traditional predictive maintenance models assume that all sensor measurements accurately reflect the condition of the machine. In practice, this assumption is often violated due to sensor degradation, calibration issues, and environmental influences.
 
-Traditional predictive maintenance models:
+As a result, conventional models may:
 
-- Treat all sensor readings as trustworthy
+* Misinterpret sensor drift as machine degradation
+* Generate excessive false maintenance alerts
+* Miss genuine failure signals hidden by sensor anomalies
+* Produce unreliable predictions in long-term deployments
 
-- Fail when sensors drift gradually
+This project addresses these limitations by introducing a dedicated sensor health monitoring stage before machine failure prediction.
 
-- Mix sensor faults with actual machine degradation
+---
 
-- - - 
+## Project Objective
 
+Develop a two-stage predictive maintenance system that:
 
-Goal of this project:
+1. Detects sensor drift using unsupervised learning techniques.
+2. Corrects or mitigates unreliable sensor readings.
+3. Performs failure prediction using drift-corrected sensor data.
+4. Improves maintenance reliability while reducing false alarms.
 
-- Detect sensor drift first, then perform predictive maintenance using drift-corrected sensor       signals.
-
-- - - 
-
-## Key Ideas
-
-- Sensor drift ≠ machine failure
-
-- Drift detection should be unsupervised
-
-- Maintenance prediction should use validated sensor data
-
-- Explainability is critical for real-world adoption
-
-- - -
+---
 
 ## Dataset
 
-- NASA C-MAPSS Turbofan Engine Degradation Dataset
+### NASA C-MAPSS Turbofan Engine Degradation Dataset
 
-- Multivariate time-series sensor data
+The project utilizes the widely adopted **NASA C-MAPSS FD001 dataset**, a benchmark dataset for Remaining Useful Life (RUL) prediction and predictive maintenance research.
 
-- Multiple engines with full life cycles
+#### Dataset Characteristics
 
-- Widely used benchmark in predictive maintenance research
+* 100 engine trajectories
+* Complete run-to-failure lifecycle data
+* Multivariate time-series sensor measurements
+* 21 sensor readings and 3 operational settings per cycle
+* Single operating condition and single fault mode (FD001)
 
-- - -
+This dataset simulates realistic engine degradation patterns and provides an ideal environment for evaluating drift-aware maintenance strategies.
 
+---
 
 ## Methodology
 
-1. Exploratory Data Analysis
+### 1. Exploratory Data Analysis (EDA)
 
-- Visualized sensor behavior across engine life cycles
+Performed extensive analysis of sensor behavior throughout engine lifecycles to identify:
 
-- Identified degrading, noisy, and low-variance sensors
+* Degradation-sensitive sensors
+* Low-information sensors
+* Noisy measurements
+* Long-term sensor trends
 
-- Validated observations using variance and trend analysis
+Statistical and visual analyses were used to understand sensor reliability and degradation characteristics.
 
-- - -
+---
 
-2. Sensor Drift Simulation
+### 2. Sensor Drift Simulation
 
-- Injected gradual sensor drift into selected sensors
+To emulate real-world sensor degradation, gradual drift was artificially introduced into selected sensors.
 
-- Drift applied to only a subset of engines
+Characteristics of the simulated drift:
 
-- Drift starts mid-life to simulate realistic conditions
+* Applied only to a subset of engines
+* Begins during mid-life operation
+* Increases progressively over time
+* Mimics realistic calibration loss and sensor aging effects
 
-- - -
+---
 
-3. Sensor Drift Detection
+### 3. Sensor Drift Detection
 
-- Unsupervised Isolation Forest
+An **Isolation Forest** model was employed to identify abnormal sensor behavior without requiring labeled drift examples.
 
-- Features used:
+#### Input Features
 
-    - Sensor value
+* Raw sensor values
+* Temporal rate of change (delta features)
 
-    - Temporal delta (rate of change)
+#### Outputs
 
-- Outputs:
+* Drift anomaly score
+* Binary drift classification (Healthy / Drifted)
 
-    - Drift score
+This approach enables robust detection of previously unseen drift patterns.
 
-    - Drift flag (healthy vs drifted)
+---
 
-- - -    
+### 4. Drift-Aware Data Cleaning
 
-4. Drift-Aware Cleaning
+Once drift is detected, affected measurements are treated as unreliable.
 
-- Drifted sensor readings are not trusted
+To preserve temporal consistency while minimizing distortion:
 
-- Applied last-known healthy value (forward fill)
+* Drifted observations are replaced using forward-fill imputation
+* Last known healthy values are propagated
+* Time-series continuity is maintained
 
-- Preserved temporal continuity without dropping data
+This prevents corrupted sensor readings from influencing downstream models.
 
-- - -
+---
 
-5. Feature Engineering
+### 5. Feature Engineering
 
-- Rolling window features:
+To capture degradation behavior over time, rolling-window statistics were generated for key sensors.
 
-  * Mean
+#### Engineered Features
 
-  * Standard deviation
+* Rolling Mean
+* Rolling Standard Deviation
+* Rolling Trend
+* Temporal Change Indicators
 
-  * Trend
+These features provide richer representations of machine condition and degradation progression.
 
-* Captured degradation behavior over time
+---
 
-- - -
+### 6. Failure Prediction Model
 
-6. Predictive Maintenance Modeling
+A predictive maintenance classifier was trained using only drift-corrected sensor features.
 
-- Binary classification task:
+#### Prediction Task
 
-- Will the engine fail in the next 30 cycles?
+**Will the engine fail within the next 30 operational cycles?**
 
-- Model used:
+#### Model
 
-  - Random Forest Classifier
+* Random Forest Classifier
 
-  - Trained only on drift-corrected features
+The model learns degradation patterns while remaining robust to sensor quality issues.
 
-- - - 
+---
 
-7. Evaluation & Comparison
+### 7. Performance Evaluation
 
-- Compared drift-aware system vs baseline (no drift handling)
+The drift-aware framework was evaluated against a baseline predictive maintenance model that does not account for sensor drift.
 
-- Drift-aware approach:
+#### Evaluation Focus
 
-  - Improved failure recall
+* Failure detection capability
+* False alarm reduction
+* Model robustness under drift conditions
 
-  - Reduced false maintenance alerts
+#### Observed Improvements
 
-- - -
+* Higher failure recall
+* Reduced false maintenance alerts
+* Improved reliability in drift-contaminated environments
 
-8. Explainability
+---
 
-- Feature importance analysis
+### 8. Explainability and Insights
 
-- Temporal trends identified as dominant predictors
+To support practical deployment and stakeholder trust, model predictions were analyzed using feature importance techniques.
 
-- Predictions explained using feature behavior
+#### Insights Generated
 
+* Most influential degradation indicators
+* Importance of temporal trends
+* Sensor contribution analysis
+* Failure-driving patterns over time
 
+This improves transparency and supports maintenance decision-making.
 
-- - -
+---
 
 ## System Architecture
 
 ![System Architecture](reports/architecture/system_architecture.png)
 
-This diagram illustrates the end-to-end workflow of the drift-aware predictive
-maintenance system, showing how sensor drift detection is decoupled from
-machine failure prediction.
+The architecture follows a two-stage machine learning pipeline:
 
+**Sensor Monitoring Layer**
+→ Drift Detection
+→ Drift Correction
 
-- - -
+**Machine Monitoring Layer**
+→ Feature Engineering
+→ Failure Prediction
+→ Explainability
 
+By decoupling sensor reliability assessment from equipment health assessment, the system more closely reflects real-world industrial monitoring workflows.
 
-## Key Results
+---
 
-- Successfully detected gradual sensor drift
+## Results
 
-- Low false positives on clean engines
+* Successfully detected gradual sensor drift patterns
+* Maintained low false-positive rates on healthy engines
+* Improved failure prediction performance through drift-aware preprocessing
+* Reduced sensitivity to unreliable sensor measurements
+* Demonstrated measurable benefits over conventional predictive maintenance approaches
 
-- Improved failure recall using drift-aware preprocessing
-
-- Demonstrated clear benefit over naive baseline models
-
-- - - 
-
+---
 
 ## Why This Project Stands Out
 
-- Goes beyond standard predictive maintenance
+Unlike conventional predictive maintenance projects that focus solely on failure prediction, this system addresses a critical real-world challenge: **sensor reliability**.
 
-- Explicitly models sensor reliability
+### Distinguishing Features
 
-- Uses a two-stage ML system:
+* Drift-aware predictive maintenance framework
+* Explicit separation of sensor health and machine health
+* Unsupervised anomaly detection for sensor monitoring
+* Two-stage machine learning architecture
+* Explainable and interpretable predictions
+* Closer alignment with industrial deployment scenarios
 
-- Sensor health model
-
-- Machine health model
-
-- Mimics real industrial ML pipelines
-
-- Strong focus on explainability and system design
-
-- - - 
-
-
+By incorporating sensor validation into the maintenance pipeline, the project delivers a more realistic, reliable, and production-oriented approach to predictive maintenance.
